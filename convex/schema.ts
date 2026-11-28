@@ -990,6 +990,7 @@ export default defineSchema({
     workerRuntime: v.optional(v.string()),
     providerRunState: v.optional(v.string()),
     providerObservedAt: v.optional(v.number()),
+    providerEffectLeaseUntil: v.optional(v.number()),
     cloudWorkspaceBlockCode: v.optional(v.string()),
     controllerSessionHoldCode: v.optional(v.string()),
     controllerSessionRepairGeneration: v.optional(v.number()),
