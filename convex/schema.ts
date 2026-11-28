@@ -2494,6 +2494,8 @@ export default defineSchema({
     count: v.number(),
     status: v.string(), // "open" | "dispatched" | "resolved" | "needs-daniel"
     attempts: v.number(),
+    lastSeenAt: v.optional(v.number()),
+    observedCountAtLastAttempt: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
