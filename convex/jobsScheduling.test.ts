@@ -77,6 +77,10 @@ describe("project-group fair reservation authority", () => {
     const jobId = await enqueue(t, { missionId: "controller-repair-generation-schema" });
 
     await t.run(async (ctx) => {
+      await ctx.db.patch(jobId, {
+        controllerSessionRepairGeneration: 1,
+        providerEffectLeaseUntil: Date.now() + 60_000,
+      });
       const runtime = await ctx.db.query("jobRuntime")
         .withIndex("by_job", (q) => q.eq("jobId", jobId))
         .first();
@@ -87,6 +91,10 @@ describe("project-group fair reservation authority", () => {
       });
     });
 
+    await expect(t.run(async (ctx) => ctx.db.get(jobId))).resolves.toMatchObject({
+      controllerSessionRepairGeneration: 1,
+      providerEffectLeaseUntil: expect.any(Number),
+    });
     await expect(t.run(async (ctx) => ctx.db.query("jobRuntime")
       .withIndex("by_job", (q) => q.eq("jobId", jobId))
       .first())).resolves.toMatchObject({

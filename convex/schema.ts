@@ -816,6 +816,7 @@ export default defineSchema({
     workerRuntime: v.optional(v.string()),
     providerRunState: v.optional(v.string()),
     providerObservedAt: v.optional(v.number()),
+    providerEffectLeaseUntil: v.optional(v.number()),
     // Exact reason for a system-held cloud setup pause. It is deliberately
     // separate from human-readable progress so bounded cleanup never parses
     // broad failure text.
@@ -823,6 +824,7 @@ export default defineSchema({
     // Machine-readable terminal controller-session hold. This only records a
     // known-safe, finite error code; session credentials never enter Convex.
     controllerSessionHoldCode: v.optional(v.string()),
+    controllerSessionRepairGeneration: v.optional(v.number()),
     controllerSessionRepairRequired: v.optional(v.boolean()),
     checkpoint: v.optional(v.string()),
     attempt: v.optional(v.number()),
