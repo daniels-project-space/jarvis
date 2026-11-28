@@ -101,6 +101,24 @@ describe("project-group fair reservation authority", () => {
         controllerSessionRepairGeneration: 1,
         providerEffectLeaseUntil: expect.any(Number),
       });
+    const now = Date.now();
+    const incidentId = await t.run(async (ctx) => await ctx.db.insert("incidents", {
+      app: "jarvis",
+      attempts: 1,
+      count: 20,
+      createdAt: now,
+      lastSeenAt: now,
+      message: "Schema compatibility regression",
+      observedCountAtLastAttempt: 1,
+      signature: "schema-compatibility-regression",
+      source: "test",
+      status: "dispatched",
+      updatedAt: now,
+    }));
+    await expect(t.run(async (ctx) => ctx.db.get(incidentId))).resolves.toMatchObject({
+      lastSeenAt: now,
+      observedCountAtLastAttempt: 1,
+    });
   });
 
   it("binds admitted dynamic machines, holds old workers, and records only Trigger OOM escalation", async () => {
