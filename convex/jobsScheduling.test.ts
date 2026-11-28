@@ -72,6 +72,23 @@ async function finishReservations(t: SchedulerTest, reservations: Array<{ jobId:
 }
 
 describe("project-group fair reservation authority", () => {
+  it("preserves controller repair generations in existing runtime projections", async () => {
+    const t = convexTest(schema, modules);
+    const jobId = await enqueue(t, { missionId: "controller-repair-generation-schema" });
+
+    await t.run(async (ctx) => {
+      const runtime = await ctx.db.query("jobRuntime")
+        .withIndex("by_job", (q) => q.eq("jobId", jobId))
+        .first();
+      expect(runtime).not.toBeNull();
+      await ctx.db.patch(runtime!._id, { controllerSessionRepairGeneration: 1 });
+    });
+
+    await expect(t.run(async (ctx) => ctx.db.query("jobRuntime")
+      .withIndex("by_job", (q) => q.eq("jobId", jobId))
+      .first())).resolves.toMatchObject({ controllerSessionRepairGeneration: 1 });
+  });
+
   it("binds admitted dynamic machines, holds old workers, and records only Trigger OOM escalation", async () => {
     const t = convexTest(schema, modules);
     const readId = await enqueue(t, { missionId: "mission-bounded-read" });

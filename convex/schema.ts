@@ -992,6 +992,7 @@ export default defineSchema({
     providerObservedAt: v.optional(v.number()),
     cloudWorkspaceBlockCode: v.optional(v.string()),
     controllerSessionHoldCode: v.optional(v.string()),
+    controllerSessionRepairGeneration: v.optional(v.number()),
     controllerSessionRepairRequired: v.optional(v.boolean()),
     readonly: v.optional(v.boolean()),
     parentJobId: v.optional(v.string()),
