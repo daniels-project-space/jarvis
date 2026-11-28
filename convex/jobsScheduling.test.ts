@@ -81,12 +81,18 @@ describe("project-group fair reservation authority", () => {
         .withIndex("by_job", (q) => q.eq("jobId", jobId))
         .first();
       expect(runtime).not.toBeNull();
-      await ctx.db.patch(runtime!._id, { controllerSessionRepairGeneration: 1 });
+      await ctx.db.patch(runtime!._id, {
+        controllerSessionRepairGeneration: 1,
+        providerEffectLeaseUntil: Date.now() + 60_000,
+      });
     });
 
     await expect(t.run(async (ctx) => ctx.db.query("jobRuntime")
       .withIndex("by_job", (q) => q.eq("jobId", jobId))
-      .first())).resolves.toMatchObject({ controllerSessionRepairGeneration: 1 });
+      .first())).resolves.toMatchObject({
+        controllerSessionRepairGeneration: 1,
+        providerEffectLeaseUntil: expect.any(Number),
+      });
   });
 
   it("binds admitted dynamic machines, holds old workers, and records only Trigger OOM escalation", async () => {
