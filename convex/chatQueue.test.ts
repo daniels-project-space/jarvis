@@ -48,6 +48,39 @@ async function createTurn(t: ReturnType<typeof convexTest>, requestId: string) {
 }
 
 describe("durable foreground chat recovery", () => {
+  it("reaps stale turns and returns pending work plus runner warmth in one snapshot", async () => {
+    const t = convexTest(schema, modules);
+    const messageId = await createTurn(t, "combined-recovery-snapshot");
+    const claim = await t.mutation(api.chatQueue.claimMessage, {
+      messageId,
+      claimToken: "stale-snapshot-claim",
+      workerToken: WORKER,
+    });
+    expect(claim).not.toBeNull();
+
+    vi.advanceTimersByTime(CHAT_TURN_STALE_MS + 1);
+    await t.mutation(api.chatQueue.touchRunner, {
+      runnerId: "ready-runner",
+      workerToken: WORKER,
+    });
+    await expect(t.mutation(api.chatQueue.recoverySnapshot, { workerToken: WORKER }))
+      .resolves.toMatchObject({
+        reaped: { requeued: 1, failed: 0 },
+        pending: { messageId, threadId: "main" },
+        warmRunner: true,
+      });
+  });
+
+  it("does not need a runner-lease lookup when the durable queue is idle", async () => {
+    const t = convexTest(schema, modules);
+    await expect(t.mutation(api.chatQueue.recoverySnapshot, { workerToken: WORKER }))
+      .resolves.toEqual({
+        reaped: { requeued: 0, failed: 0, sessionsSettled: 0 },
+        pending: null,
+        warmRunner: false,
+      });
+  });
+
   it("folds the warm-runner receipt into admission and marks empty side tables", async () => {
     const t = convexTest(schema, modules);
     await t.mutation(api.chatQueue.touchRunner, {
