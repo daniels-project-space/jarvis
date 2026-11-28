@@ -58,7 +58,11 @@ import {
 import { abortForegroundLeaseWork, waitForForegroundLease } from "./foreground-lease";
 import { successorLane, taskForForegroundLane, type ForegroundLane } from "./foreground-lanes";
 import { buildForegroundTiming, type ForegroundTurnTiming } from "./foreground-timing";
-import { dispatchPendingForegroundRecovery } from "./foreground-recovery";
+import {
+  dispatchForegroundRecoverySnapshot,
+  loadForegroundRecoverySnapshot,
+  type ForegroundRecoverySnapshot,
+} from "./foreground-recovery";
 import { CodexAppServer, type CodexTurnInput } from "./codex-app-server";
 import { ForegroundSessionOwner } from "./foreground-session";
 import { MEMORY_SUBSCRIPTION_VALIDITY_MS } from "./subscription-validity";
@@ -1002,33 +1006,42 @@ export const chatDispatcher = schedules.task({
   queue: { name: "jarvis-foreground-recovery", concurrencyLimit: 1 },
   maxDuration: 60,
   run: async () => {
-    const reaped = await convexCall("mutation", "chatQueue:reapStuck", {})
-      .catch(() => ({ requeued: 0, failed: 0 })) as { requeued?: number; failed?: number };
-    const [lease, pendingMessageId] = await Promise.all([
-      convexCall("query", "chatQueue:runnerLeaseForWorker", {}) as Promise<{ updatedAt?: number } | null>,
-      convexCall("query", "chatQueue:pendingSignal", {}) as Promise<{ messageId?: string; threadId?: string } | null>,
-    ]);
-    const warm = Boolean(lease?.updatedAt && Date.now() - lease.updatedAt < 25_000);
-    if (warm) return { warm: true, pending: Boolean(pendingMessageId), reaped };
-    if (!pendingMessageId?.messageId || !pendingMessageId.threadId) return { warm: false, pending: false, reaped };
-    const recovery = await dispatchPendingForegroundRecovery({
-      messageId: pendingMessageId.messageId,
-      threadId: pendingMessageId.threadId,
-    }, {
+    const snapshot = await loadForegroundRecoverySnapshot(
+      async () => {
+        const result = await convexCall("mutation", "chatQueue:recoverySnapshot", {});
+        return result as ForegroundRecoverySnapshot | null;
+      },
+      async () => {
+        const [reaped, lease, pending] = await Promise.all([
+          convexCall("mutation", "chatQueue:reapStuck", {})
+            .then((result) => result as ForegroundRecoverySnapshot["reaped"] | null)
+            .catch(() => null),
+          convexCall("query", "chatQueue:runnerLeaseForWorker", {}) as Promise<{ updatedAt?: number } | null>,
+          convexCall("query", "chatQueue:pendingSignal", {}) as Promise<{ messageId?: string; threadId?: string } | null>,
+        ]);
+        return {
+          reaped: reaped ?? { requeued: 0, failed: 0, sessionsSettled: 0 },
+          pending: pending?.messageId && pending.threadId
+            ? { messageId: pending.messageId, threadId: pending.threadId }
+            : null,
+          warmRunner: Boolean(lease?.updatedAt && Date.now() - lease.updatedAt < 25_000),
+        };
+      },
+    );
+    return await dispatchForegroundRecoverySnapshot(snapshot, {
       requestRecovery: async ({ messageId, threadId }) => await convexCall(
         "mutation",
         "chatQueue:requestRecovery",
         { messageId, threadId },
       ),
-      trigger: async (messageId, dispatchEpoch) => {
+      trigger: async (messageId, dispatchEpoch, threadId) => {
         const handle = await tasks.trigger(
           "jarvis-chat-turn",
-          { source: "recovery", messageId, threadId: pendingMessageId.threadId, dispatchEpoch },
+          { source: "recovery", messageId, threadId, dispatchEpoch },
           { idempotencyKey: `jarvis-recovery-${messageId}-${dispatchEpoch}` },
         );
         return { id: handle.id };
       },
     });
-    return { warm: false, pending: true, reaped, ...recovery };
   },
 });

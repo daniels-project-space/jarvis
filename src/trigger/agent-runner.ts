@@ -1009,7 +1009,6 @@ export async function runAgentMaintenance(runtimeAttestation?: CloudProviderRunt
     }
   }
   try {
-    await convexMutation("chatQueue:reapStuck", {}).catch(() => {});
     const reaped: any = await convexMutation("jobs:reapStale", {});
     recovered = Number(reaped?.requeued?.length ?? 0) + Number(reaped?.releasedDispatches?.length ?? 0);
     abandoned = Number(reaped?.abandoned?.length ?? 0);
