@@ -29,7 +29,7 @@ import { executeTool } from "./tools";
 describe("memory and Obsidian mirror result", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mock.convexMutation.mockResolvedValue(undefined);
+    mock.convexMutation.mockResolvedValue("memory-fixture-id");
     mock.vaultWrite.mockResolvedValue(true);
   });
 
@@ -60,5 +60,21 @@ describe("memory and Obsidian mirror result", () => {
       title: "Favourite place",
       body: "Keep the travel map around the old town.",
     })).resolves.toBe("Saved to memory and synced to Obsidian.");
+  });
+
+  it("does not claim a saved memory or mirror it when the canonical receipt is missing", async () => {
+    mock.convexMutation.mockResolvedValue(undefined);
+    const result = await executeTool("remember", { title: "Synthetic note", body: "A harmless fixture." });
+    expect(result).toContain("couldn't confirm");
+    expect(mock.vaultWrite).not.toHaveBeenCalled();
+  });
+
+  it("reports an unconfirmed project memory without claiming the saved board failed", async () => {
+    mock.convexQuery.mockResolvedValue(null);
+    mock.convexMutation.mockImplementation(async (path: string) => path === "creations:create" ? "board-fixture-id" : undefined);
+    const result = await executeTool("board", { action: "create", title: "Synthetic board", project: "fixture" });
+    expect(result).toContain('Board "Synthetic board" is live on screen');
+    expect(result).toContain("project memory could not be confirmed");
+    expect(mock.convexMutation.mock.calls.filter(([path]) => path === "memory:write")).toHaveLength(1);
   });
 });

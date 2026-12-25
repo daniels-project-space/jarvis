@@ -7,7 +7,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { CAPABILITIES, INFRA_MAP, PERSONA, REMEMBER } from "../lib/persona";
 import { visualInitiativeDirective } from "../lib/visual-initiative";
 import { shouldCaptureDurableMemory } from "../lib/current-state";
-import { memoryConfidence } from "../lib/memory-governance";
+import { persistExtractedMemories } from "../lib/memory-write";
 import { visibleTurnText } from "../lib/host-context";
 import { stripAssistantApprovals } from "../lib/sanitize";
 import { buildContext } from "../lib/context";
@@ -410,7 +410,7 @@ async function extractAndSave(
   userText: string,
   assistantText: string,
   sourceMessageId?: string,
-): Promise<number> {
+): Promise<{ saved: number; unconfirmed: number }> {
   const prompt =
     "From the exchange below, extract ONLY durable facts, preferences, decisions, or tasks worth " +
     "remembering long-term about Daniel or his projects. Output STRICT JSON: an array of " +
@@ -436,30 +436,17 @@ async function extractAndSave(
     p.stdin.end(prompt, "utf8");
   });
   const m = out.match(/\[[\s\S]*\]/);
-  if (!m) return 0;
+  if (!m) return { saved: 0, unconfirmed: 0 };
   let parsed: unknown;
   try {
     parsed = JSON.parse(m[0]) as unknown;
   } catch {
-    return 0;
+    return { saved: 0, unconfirmed: 0 };
   }
   const items = Array.isArray(parsed)
     ? parsed.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
     : [];
-  let n = 0;
-  for (const it of items.slice(0, 8)) {
-    if (!it.title || !it.body) continue;
-    await convexMutation("memory:write", {
-      kind: String(it.kind || "fact"),
-      title: String(it.title).slice(0, 120),
-      body: String(it.body).slice(0, 1200),
-      tags: Array.isArray(it.tags) ? it.tags.map(String).slice(0, 6) : [],
-      confidence: memoryConfidence(it.confidence, 0.7),
-      sourceMessageId,
-    }).catch(() => {});
-    n++;
-  }
-  return n;
+  return persistExtractedMemories(items, convexMutation, sourceMessageId);
 }
 
 async function processChatQueue(
@@ -959,7 +946,7 @@ export const chatMemory = task({
       if (prepared.error || !bin) return { saved: 0, error: prepared.error ?? "Codex binary unavailable" };
       const preflight = verifyCodexSubscriptionPreflight(bin, prepared.env);
       if (preflight.error) return { saved: 0, error: preflight.error };
-      return { saved: await extractAndSave(provider, bin, prepared.env, payload.userText, payload.assistantText, payload.sourceMessageId) };
+      return await extractAndSave(provider, bin, prepared.env, payload.userText, payload.assistantText, payload.sourceMessageId);
     } finally {
       cleanupSubscriptionHome(prepared.env);
     }
