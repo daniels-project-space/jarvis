@@ -1,5 +1,6 @@
 import "server-only";
 import { convexMutation, convexQuery } from "./context";
+import { writeCanonicalMemory } from "./memory-write";
 import {
   type BoardCaptureInput,
   type BoardSemanticEdge,
@@ -402,7 +403,7 @@ export async function createBoard(
   title: string,
   template: string,
   filing?: { project?: string; inquiry?: string; threadId?: string },
-): Promise<{ id: string; doc: BoardDoc }> {
+): Promise<{ id: string; doc: BoardDoc; memoryStatus: "not_requested" | "confirmed" | "unconfirmed" }> {
   const { zones, ops } = buildZones(template);
   const doc: BoardDoc = {
     kind: "board",
@@ -428,14 +429,21 @@ export async function createBoard(
     threadId: filing?.threadId,
   });
   await convexMutation("ui:setPanel", { type: "board", value: JSON.stringify({ creationId: String(id) }), title: `board · ${title}` });
-  if (filing?.project)
-    await convexMutation("memory:write", {
-      kind: "project",
-      title: `Board started: ${title}`,
-      body: `Working board "${title}" (template ${template}) for project ${filing.project} — lives in the creations library.`,
-      tags: ["board", filing.project],
-    }).catch(() => {});
-  return { id: String(id), doc };
+  let memoryStatus: "not_requested" | "confirmed" | "unconfirmed" = "not_requested";
+  if (filing?.project) {
+    try {
+      await writeCanonicalMemory(convexMutation, {
+        kind: "project",
+        title: `Board started: ${title}`,
+        body: `Working board "${title}" (template ${template}) for project ${filing.project} — lives in the creations library.`,
+        tags: ["board", filing.project],
+      });
+      memoryStatus = "confirmed";
+    } catch {
+      memoryStatus = "unconfirmed";
+    }
+  }
+  return { id: String(id), doc, memoryStatus };
 }
 
 export async function saveBoardDoc(id: string, doc: BoardDoc, show = true): Promise<void> {

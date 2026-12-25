@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { convexMutation, convexQuery } from "./context";
+import { writeCanonicalMemory } from "./memory-write";
 import { getSecret, getServiceSecrets } from "./vault";
 import {
   createHubTodo,
@@ -3263,13 +3264,14 @@ async function boardTool(args: any): Promise<string> {
     const title = String(args.title ?? "Board").slice(0, 80);
     const template = ["film", "scavenger", "blank"].includes(String(args.template)) ? String(args.template) : "blank";
     const filing = await creationFiling(args, "boards");
-    const { doc } = await createBoard(title, template, {
+    const { doc, memoryStatus } = await createBoard(title, template, {
       project: filing.project,
       inquiry: filing.inquiry,
       threadId: filing.threadId,
     });
     return (
       `Board "${title}" is live on screen (zones: ${Object.keys(doc.zones).join(", ")}). ` +
+      (memoryStatus === "unconfirmed" ? "The board was saved, but its project memory could not be confirmed; check memory before retrying. " : "") +
       `For creative speech use board/capture to extract every relevant category from the same source sentence; use board/add for freeform marks — then ASK Daniel the next good question. ` +
       `For pictures: create_image first, then add {kind:"image", image_url, zone}.`
     );
@@ -5830,12 +5832,16 @@ export async function executeTool(
       const note = safeMemoryNote(args.title, args.body);
       if (!note) return "I won't save credentials or likely secrets to memory. Store them in the credential vault instead.";
       const project = args.project ? String(args.project).slice(0, 50) : undefined;
-      await convexMutation("memory:write", {
-        kind: String(args.kind ?? "fact"),
-        title: note.title,
-        body: note.body,
-        tags: [...(Array.isArray(args.tags) ? args.tags.map(String) : []), ...(project ? [project] : [])].slice(0, 6),
-      });
+      try {
+        await writeCanonicalMemory(convexMutation, {
+          kind: String(args.kind ?? "fact"),
+          title: note.title,
+          body: note.body,
+          tags: [...(Array.isArray(args.tags) ? args.tags.map(String) : []), ...(project ? [project] : [])].slice(0, 6),
+        });
+      } catch {
+        return "I couldn't confirm whether that memory was saved. Check memory before trying again.";
+      }
       const { vaultWrite } = await import("./obsidian");
       const mirrored = await vaultWrite(String(args.kind ?? "fact"), note.title, note.body, project);
       if (!mirrored) {
