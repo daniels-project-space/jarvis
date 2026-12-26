@@ -182,8 +182,8 @@ describe("durable cloud checkpoint control evidence", () => {
   });
 
   it("uses the checkpoint-availability index to choose only the newest valid prior receipt", async () => {
-    const source = readFileSync(new URL("./jobs.ts", import.meta.url), "utf8");
-    const replayQuery = source.slice(source.indexOf("export const cloudCheckpointForReplay"), source.indexOf("export const recordCloudReplayDecision"));
+    const source = readFileSync(new URL("./jobs/cloud-checkpoint-for-replay.impl.ts", import.meta.url), "utf8");
+    const replayQuery = source.slice(source.indexOf("export const cloudCheckpointForReplay"));
     expect(replayQuery).toContain('withIndex("by_job_checkpoint_available_attempt"');
     expect(replayQuery).toContain('.eq("checkpointAvailable", true)');
     expect(replayQuery).toContain('.lt("attempt", a.expectedAttempt)');

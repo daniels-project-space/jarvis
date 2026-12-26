@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { readModularSource } from "../test/read-modular-source";
 
-const source = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
+const source = (path: string) => readModularSource(join(process.cwd(), path));
 
 describe("reactive IO surfaces", () => {
   it("keeps one bounded command center subscription and no legacy fleet surface", () => {

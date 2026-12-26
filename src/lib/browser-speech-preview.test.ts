@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { readModularSource } from "../test/read-modular-source";
 import {
   BROWSER_SPEECH_FINAL_MIN_CONFIDENCE,
   chooseLiveTranscriptSource,
@@ -131,7 +132,7 @@ describe("browser speech preview", () => {
   });
 
   it("keeps one STT call site with a bounded two-attempt recovery for the same recording", () => {
-    const source = readFileSync(new URL("../components/JarvisUI.tsx", import.meta.url), "utf8");
+    const source = readModularSource(fileURLToPath(new URL("../components/JarvisUI.tsx", import.meta.url)));
     const liveTurn = source.slice(
       source.indexOf("async function freeVoiceTurn()"),
       source.indexOf("async function toggleMic()"),

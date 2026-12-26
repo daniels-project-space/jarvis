@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { readModularSource } from "../test/read-modular-source";
 import { describe, expect, it } from "vitest";
 import { resolveEmbedLayoutMode, resolvePanelRoute } from "./panel-contract";
 
@@ -64,9 +66,9 @@ describe("semantic panel routing", () => {
   });
 
   it("opens the Goal launcher only from the explicit UI action, never mission admission or status", () => {
-    const tools = readFileSync(new URL("./tools.ts", import.meta.url), "utf8");
+    const tools = readModularSource(fileURLToPath(new URL("./tools.ts", import.meta.url)));
     const goalRoute = readFileSync(new URL("../app/api/goal-mode/route.ts", import.meta.url), "utf8");
-    const jarvis = readFileSync(new URL("../components/JarvisUI.tsx", import.meta.url), "utf8");
+    const jarvis = readModularSource(fileURLToPath(new URL("../components/JarvisUI.tsx", import.meta.url)));
     const goalModeCase = tools.slice(
       tools.indexOf('case "goal_mode"'),
       tools.indexOf('case "orchestrate"'),

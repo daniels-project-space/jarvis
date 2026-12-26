@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { readModularSource } from "../test/read-modular-source";
 import { describe, expect, it } from "vitest";
 
 import { JARVIS_TRIGGER_ENV_KEYS } from "./trigger-env";
@@ -17,8 +19,8 @@ describe("Trigger mission rollout environment", () => {
     expect(JARVIS_TRIGGER_ENV_KEYS).toContain("JARVIS_SELF_HOST_RUNNER_URL");
     expect(JARVIS_TRIGGER_ENV_KEYS).toContain("JARVIS_SELF_HOST_RUNNER_TOKEN");
 
-    const runner = readFileSync(new URL("./agent-runner.ts", import.meta.url), "utf8");
-    const foregroundTools = readFileSync(new URL("../lib/tools.ts", import.meta.url), "utf8");
+    const runner = readModularSource(fileURLToPath(new URL("./agent-runner.ts", import.meta.url)));
+    const foregroundTools = readModularSource(fileURLToPath(new URL("../lib/tools.ts", import.meta.url)));
     const rollout = readFileSync(new URL("../lib/mission-protocol-rollout.ts", import.meta.url), "utf8");
     expect(runner).toContain("v2AdmissionEnabled");
     expect(runner).toContain("admissionMutationName");

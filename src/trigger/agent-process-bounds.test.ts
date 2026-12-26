@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readModularSource } from "../test/read-modular-source";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -129,7 +129,7 @@ describe("agent controller process bounds", () => {
   });
 
   it("routes all four agent-runner process boundaries through the bounded layer", () => {
-    const source = readFileSync(join(process.cwd(), "src/trigger/agent-runner.ts"), "utf8");
+    const source = readModularSource(join(process.cwd(), "src/trigger/agent-runner.ts"));
     expect(source.match(/runBoundedProcess\(\{/g)).toHaveLength(4);
     expect(source).toContain("new BoundedAgentRunnerDecoder()");
     expect(source).toContain("DEFAULT_GIT_PROCESS_TIMEOUT_MS = 2 * 60_000");

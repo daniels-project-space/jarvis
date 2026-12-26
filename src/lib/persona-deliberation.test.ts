@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { readModularSource } from "../test/read-modular-source";
 import { describe, expect, it } from "vitest";
 import { CAPABILITIES, PERSONA, VOICE_CAPABILITIES } from "./persona";
 
@@ -13,7 +14,7 @@ describe("conversation-before-execution policy", () => {
   });
 
   it.each(["dispatch_agent", "orchestrate", "goal_mode"])("keeps the deliberation gate on %s", (name) => {
-    const source = readFileSync(new URL("./tools.ts", import.meta.url), "utf8");
+    const source = readModularSource(fileURLToPath(new URL("./tools.ts", import.meta.url)));
     const start = source.indexOf(`name: "${name}"`);
     const next = source.indexOf("name:", start + 10);
     expect(source.slice(start, next < 0 ? undefined : next)).toMatch(/explor|direction|success criteria/i);

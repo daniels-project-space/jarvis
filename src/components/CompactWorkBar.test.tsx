@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { readModularSource } from "../test/read-modular-source";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { CompactWorkSnapshot, FleetNode } from "../lib/active-work";
@@ -897,8 +899,8 @@ describe("FleetCommandCenter", () => {
   });
 
   it("removes the superseded AgentLiveView and flat FleetView ownership paths", () => {
-    const jarvis = readFileSync(new URL("./JarvisUI.tsx", import.meta.url), "utf8");
-    const views = readFileSync(new URL("./Views.tsx", import.meta.url), "utf8");
+    const jarvis = readModularSource(fileURLToPath(new URL("./JarvisUI.tsx", import.meta.url)));
+    const views = readModularSource(fileURLToPath(new URL("./Views.tsx", import.meta.url)));
     expect(jarvis).not.toContain("AgentLiveView");
     expect(jarvis).not.toContain("api.jobs.active");
     expect(views).not.toContain("export function FleetView");
@@ -907,8 +909,8 @@ describe("FleetCommandCenter", () => {
   });
 
   it("keeps the one work surface in the compact top-left or expanded side slot and yields to explicit panels", () => {
-    const workBar = readFileSync(new URL("./CompactWorkBar.tsx", import.meta.url), "utf8");
-    const jarvis = readFileSync(new URL("./JarvisUI.tsx", import.meta.url), "utf8");
+    const workBar = readModularSource(fileURLToPath(new URL("./CompactWorkBar.tsx", import.meta.url)));
+    const jarvis = readModularSource(fileURLToPath(new URL("./JarvisUI.tsx", import.meta.url)));
     expect(workBar).toMatch(/data-fleet-surface="collapsed"[\s\S]{0,520}absolute left-2 top-2/);
     expect(workBar).toMatch(/data-fleet-surface="expanded"[\s\S]{0,260}md:left-2 md:right-auto/);
     expect(jarvis).toMatch(/<FleetCommandCenter[\s\S]{0,220}hidden=\{overlayUp \|\| workMapOpen\}/);

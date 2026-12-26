@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { readModularSource } from "../test/read-modular-source";
 
 function runtimeFiles(root: string): string[] {
   return readdirSync(root).flatMap((name) => {
@@ -33,13 +34,13 @@ describe("intelligence provider boundary", () => {
     expect(sttSource).toContain("local-faster-whisper");
     expect(sttSource).toContain("whisper-large-v3-turbo");
     expect(sttSource.indexOf("config.local")).toBeLessThan(sttSource.indexOf("config.groqKey"));
-    const tools = readFileSync(join(root, "lib/tools.ts"), "utf8");
+    const tools = readModularSource(join(root, "lib/tools.ts"));
     expect(tools).toContain("searchOpenStreetMapPlaces");
   });
 
   it("ships Trigger workers with the pinned Codex subscription boundary", () => {
-    const runner = readFileSync(join(process.cwd(), "src/trigger/agent-runner.ts"), "utf8");
-    const foreground = readFileSync(join(process.cwd(), "src/trigger/chat-session.ts"), "utf8");
+    const runner = readModularSource(join(process.cwd(), "src/trigger/agent-runner.ts"));
+    const foreground = readModularSource(join(process.cwd(), "src/trigger/chat-session.ts"));
     const config = readFileSync(join(process.cwd(), "trigger.config.ts"), "utf8");
     const isolation = readFileSync(join(process.cwd(), "src/trigger/subscription-runtime.ts"), "utf8");
     expect(`${runner}\n${config}`).not.toMatch(/CLAUDE|ANTHROPIC/i);

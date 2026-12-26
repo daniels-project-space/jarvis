@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { readModularSource } from "../test/read-modular-source";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -11,7 +12,7 @@ import {
   type SupervisedOrchestrationDependencies,
 } from "./mission-supervisor-orchestration";
 
-const TOOLS_SOURCE = readFileSync(new URL("./tools.ts", import.meta.url), "utf8");
+const TOOLS_SOURCE = readModularSource(fileURLToPath(new URL("./tools.ts", import.meta.url)));
 
 function toolCaseSource(name: string, nextName: string): string {
   const start = TOOLS_SOURCE.indexOf(`case "${name}"`);
@@ -411,9 +412,7 @@ describe("orchestrate tool wiring", () => {
       "startSupervisedOrchestrationIfSelected",
     );
     const selectedReturn = source.indexOf("if (supervised)", selection);
-    const legacyPlan = source.indexOf(
-      'await import("../mastra/supervisor")',
-    );
+    const legacyPlan = source.indexOf("mastra/supervisor");
     const legacyMission = source.indexOf(
       'convexMutation(admissionMutationName("mission")',
     );

@@ -1,5 +1,6 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { fileURLToPath } from "node:url";
+import { readModularSource } from "../src/test/read-modular-source";
 
 type IndexDefinition = { name: string; fields: string[] };
 
@@ -22,7 +23,7 @@ function assertUniqueFieldTuples(indexes: IndexDefinition[]) {
 }
 
 describe("goalPlanNodes schema index contract", () => {
-  const schema = readFileSync(new URL("./schema.ts", import.meta.url), "utf8");
+  const schema = readModularSource(fileURLToPath(new URL("./schema.ts", import.meta.url)));
   const indexes = indexesForTable(schema, "goalPlanNodes", "goalPlanEdges");
 
   it("keeps the canonical parent-generation index as the sole tuple owner", () => {
@@ -44,7 +45,7 @@ describe("goalPlanNodes schema index contract", () => {
 });
 
 describe("mission supervisor schema index contract", () => {
-  const schema = readFileSync(new URL("./schema.ts", import.meta.url), "utf8");
+  const schema = readModularSource(fileURLToPath(new URL("./schema.ts", import.meta.url)));
 
   it("keeps one compact current-state lookup and two bounded due-lease cursors", () => {
     const indexes = indexesForTable(
@@ -127,7 +128,7 @@ describe("mission supervisor schema index contract", () => {
 });
 
 describe("supervisor batch lookup index contract", () => {
-  const schema = readFileSync(new URL("./schema.ts", import.meta.url), "utf8");
+  const schema = readModularSource(fileURLToPath(new URL("./schema.ts", import.meta.url)));
 
   it("keeps mission activity and paused-claim reconciliation on compact projections", () => {
     const indexes = indexesForTable(

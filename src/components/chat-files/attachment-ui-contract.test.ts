@@ -1,8 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { readModularSource } from "../../test/read-modular-source";
 
-const source = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
+const source = (path: string) => path.endsWith("JarvisUI.tsx")
+  ? readModularSource(join(process.cwd(), path))
+  : readFileSync(join(process.cwd(), path), "utf8");
 
 describe("Jarvis attachment composer contract", () => {
   it("keeps pending upload intent above picker mount state and gates every send surface", () => {

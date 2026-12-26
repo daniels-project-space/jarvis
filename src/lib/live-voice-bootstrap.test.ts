@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { readModularSource } from "../test/read-modular-source";
 import {
   coalesceLiveVoiceStart,
   liveVoiceRetryDelay,
@@ -136,7 +138,7 @@ describe("live voice bootstrap policy", () => {
   });
 
   it("keeps one browser-owned microphone request pending instead of timing out into overlapping streams", () => {
-    const source = readFileSync(new URL("../components/JarvisUI.tsx", import.meta.url), "utf8");
+    const source = readModularSource(fileURLToPath(new URL("../components/JarvisUI.tsx", import.meta.url)));
     const ensureMic = source.slice(
       source.indexOf("async function ensurePersistentLiveMic"),
       source.indexOf("function releaseLive"),
@@ -156,7 +158,7 @@ describe("live voice bootstrap policy", () => {
   });
 
   it("takes an origin-wide browser lease before a guest or overlay can open capture", () => {
-    const source = readFileSync(new URL("../components/JarvisUI.tsx", import.meta.url), "utf8");
+    const source = readModularSource(fileURLToPath(new URL("../components/JarvisUI.tsx", import.meta.url)));
     const toggleLive = source.slice(
       source.indexOf("async function runToggleLive"),
       source.indexOf("async function enableMicrophone"),
@@ -168,7 +170,7 @@ describe("live voice bootstrap policy", () => {
   });
 
   it("stops standby recognition before a disconnected server lease can hand off", () => {
-    const source = readFileSync(new URL("../components/JarvisUI.tsx", import.meta.url), "utf8");
+    const source = readModularSource(fileURLToPath(new URL("../components/JarvisUI.tsx", import.meta.url)));
     expect(source).toContain("createStandbyListenerLeaseFence");
     expect(source).toContain("renewStandbyListenerLease");
     expect(source).toContain("onRenewed: () => {");
@@ -177,7 +179,7 @@ describe("live voice bootstrap policy", () => {
   });
 
   it("does not re-arm standby recognition while persistent live capture is active or opening", () => {
-    const source = readFileSync(new URL("../components/JarvisUI.tsx", import.meta.url), "utf8");
+    const source = readModularSource(fileURLToPath(new URL("../components/JarvisUI.tsx", import.meta.url)));
     const rearmWake = source.slice(
       source.indexOf("rearmWake = () =>"),
       source.indexOf("function toggleWake"),
@@ -194,7 +196,7 @@ describe("live voice bootstrap policy", () => {
   });
 
   it("cancels an opening live start and clears a failed lazy-module fence", () => {
-    const source = readFileSync(new URL("../components/JarvisUI.tsx", import.meta.url), "utf8");
+    const source = readModularSource(fileURLToPath(new URL("../components/JarvisUI.tsx", import.meta.url)));
     const toggleLive = source.slice(
       source.indexOf("async function runToggleLive"),
       source.indexOf("async function enableMicrophone"),
@@ -223,7 +225,7 @@ describe("live voice bootstrap policy", () => {
   });
 
   it("keeps the single spoken transcript slightly smaller and lower than the orb", () => {
-    const source = readFileSync(new URL("../components/JarvisUI.tsx", import.meta.url), "utf8");
+    const source = readModularSource(fileURLToPath(new URL("../components/JarvisUI.tsx", import.meta.url)));
     expect(source).toContain("SPOKEN_CAPTION_TEXT_CLASS");
     expect(source).toContain("spokenCaptionStageClassName({ compactAside, commandExpanded, overlayUp })");
     expect(SPOKEN_CAPTION_TEXT_CLASS).toBe(
@@ -335,7 +337,7 @@ describe("live voice bootstrap policy", () => {
   });
 
   it("releases the current tokenized live lease when the UI unmounts without pagehide", () => {
-    const source = readFileSync(new URL("../components/JarvisUI.tsx", import.meta.url), "utf8");
+    const source = readModularSource(fileURLToPath(new URL("../components/JarvisUI.tsx", import.meta.url)));
     const releaseLive = source.slice(
       source.indexOf("function releaseLive()"),
       source.indexOf("function endFreeVoiceSession"),
@@ -354,7 +356,7 @@ describe("live voice bootstrap policy", () => {
   });
 
   it("fails closed when passive narration cannot obtain the shared voice lease", () => {
-    const source = readFileSync(new URL("../components/JarvisUI.tsx", import.meta.url), "utf8");
+    const source = readModularSource(fileURLToPath(new URL("../components/JarvisUI.tsx", import.meta.url)));
     const ensureVoice = source.slice(
       source.indexOf("async function ensureVoice"),
       source.indexOf("async function narrateText"),
