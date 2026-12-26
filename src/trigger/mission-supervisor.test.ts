@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { readModularSource } from "../test/read-modular-source";
 
 import type {
   LanguageModelV2,
@@ -2503,9 +2505,8 @@ describe("tool-less receipt synthesis and Convex transport", () => {
     expect(MISSION_SUPERVISOR_QUEUE).toBe("jarvis-mission-supervisor");
     expect(MISSION_SUPERVISOR_CONCURRENCY_LIMIT).toBe(4);
 
-    const supervisorSource = readFileSync(
-      new URL("./mission-supervisor.ts", import.meta.url),
-      "utf8",
+    const supervisorSource = readModularSource(
+      fileURLToPath(new URL("./mission-supervisor.ts", import.meta.url)),
     );
     expect(supervisorSource).toContain("name: MISSION_SUPERVISOR_QUEUE");
     expect(supervisorSource).toContain(
@@ -2754,9 +2755,8 @@ describe("tool-less receipt synthesis and Convex transport", () => {
       vi.unstubAllEnvs();
     }
 
-    const source = readFileSync(
-      new URL("./mission-supervisor.ts", import.meta.url),
-      "utf8",
+    const source = readModularSource(
+      fileURLToPath(new URL("./mission-supervisor.ts", import.meta.url)),
     );
     expect(source).not.toMatch(
       /OPENAI_API_KEY|CODEX_API_KEY|api\.openai\.com|provider[_ -]?router/i,

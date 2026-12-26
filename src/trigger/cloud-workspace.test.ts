@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { readModularSource } from "../test/read-modular-source";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -435,7 +436,7 @@ describe("fail-closed cloud workspace boundary", () => {
       .toThrow(expect.objectContaining({ provider: "e2b", code: "missing_configuration" }));
     expect(() => configuredCloudWorkspaceCleanupProvider({ E2B_API_KEY: "must-not-fallback" }, "daytona"))
       .toThrow(expect.objectContaining({ provider: "daytona", code: "cleanup_blocked" }));
-    const runner = readFileSync(join(process.cwd(), "src/trigger/agent-runner.ts"), "utf8");
+    const runner = readModularSource(join(process.cwd(), "src/trigger/agent-runner.ts"));
     expect(runner).toContain("configuredCloudWorkspaceCleanupProvider(process.env, providerName)");
     expect(runner).toContain("jobs:noteCloudWorkspaceCleanupBlocked");
     expect(runner).not.toContain("orphans.filter((row) => row.providerName === cleanupProvider.name)");
@@ -457,13 +458,13 @@ describe("fail-closed cloud workspace boundary", () => {
 
   it("contains no OpenAI API credential or model-provider path in the cloud boundary", () => {
     const files = ["cloud-agent-runner.ts", "cloud-workspace.ts", "cloud-workspace-controller.ts", "cloud-workspace-providers.ts", "cloud-workspace-tools.ts"];
-    const source = files.map((file) => readFileSync(join(process.cwd(), "src/trigger", file), "utf8")).join("\n");
+    const source = files.map((file) => readModularSource(join(process.cwd(), "src/trigger", file))).join("\n");
     expect(source).not.toMatch(/OPENAI_API_KEY|api\.openai\.com|modelProvider|managed agent/i);
     expect(source).not.toMatch(/localhost|\/home\/ubuntu|docker\s+run|child_process.*(?:exec|spawn).*repository/i);
   });
 
   it("connects the actual specialist caller to adapter tools and never gives Codex the controller checkout cwd", () => {
-    const runner = readFileSync(join(process.cwd(), "src/trigger/agent-runner.ts"), "utf8");
+    const runner = readModularSource(join(process.cwd(), "src/trigger/agent-runner.ts"));
     const specialist = runner.slice(runner.indexOf("const processJob ="), runner.indexOf("const synthesizeMissionClaim ="));
     expect(specialist).toContain("prepareCloudWorkspaceExecution");
     expect(specialist).toContain("jobs:cloudCheckpointForReplay");

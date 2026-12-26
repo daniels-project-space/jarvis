@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { readModularSource } from "../test/read-modular-source";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -103,10 +104,10 @@ describe("deployment-bound cloud provider probe authority", () => {
     expect(() => configuredCloudWorkspaceProvider({ ...env, SANDBOX0_TOKEN: undefined }, RUNTIME_ATTESTATION)).toThrow(expect.objectContaining({
       code: "provider_probe_attestation_failed", disposition: "blocked",
     }));
-    const source = readFileSync(join(process.cwd(), "src/trigger/cloud-workspace-providers.ts"), "utf8");
-    const configured = source.slice(source.indexOf("export function configuredCloudWorkspaceProvider("), source.indexOf("/** Orphan cleanup"));
+    const source = readFileSync(join(process.cwd(), "src/trigger/cloud-workspace-providers/configured-cloud-workspace-provider.ts"), "utf8");
+    const configured = source.slice(source.indexOf("export function configuredCloudWorkspaceProvider("));
     expect(configured.indexOf("assertCloudProviderExecutionReady(env, runtimeAttestation)")).toBeLessThan(configured.indexOf("configuredProviderAdapter(env)"));
-    const runner = readFileSync(join(process.cwd(), "src/trigger/agent-runner.ts"), "utf8");
+    const runner = readModularSource(join(process.cwd(), "src/trigger/agent-runner.ts"));
     expect(runner).toContain("runtimeAttestation: { triggerDeploymentVersion: ctx.deployment?.version }");
     expect(runner).not.toContain("configuredCloudWorkspaceProviderForLiveProbe");
     expect(runner.match(/options\.runtimeAttestation/g)).toHaveLength(1);

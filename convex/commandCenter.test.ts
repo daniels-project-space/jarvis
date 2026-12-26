@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { readModularSource } from "../src/test/read-modular-source";
 import { describe, expect, it } from "vitest";
 import {
   ACTIVE_CANDIDATE_LIMIT,
@@ -270,7 +271,7 @@ describe("commandCenter relevance and bounded projection", () => {
 
 describe("commandCenter.snapshot indexed IO", () => {
   it("defines the two exact hot indexes", () => {
-    const schema = readFileSync(new URL("./schema.ts", import.meta.url), "utf8");
+    const schema = readModularSource(fileURLToPath(new URL("./schema.ts", import.meta.url)));
     const jobRuntime = schema.slice(schema.indexOf("jobRuntime: defineTable"), schema.indexOf("missions: defineTable"));
     expect(jobRuntime).toContain('.index("by_thread_visibility_active_priority", ["originThreadId", "visibility", "active", "priority", "createdAt"])');
     expect(jobRuntime).toContain('.index("by_plan_parent_generation_node", ["planParentMissionId", "planGeneration", "planNodeId"])');

@@ -1,11 +1,13 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { readModularSource } from "../test/read-modular-source";
 import { describe, expect, it } from "vitest";
 import { createOrbMotionFrame, deriveOrbVisual } from "../lib/orb-motion";
 import { OrbRuntimeController } from "../lib/orb-runtime";
 import { spokenCaptionStageClassName } from "../lib/spoken-caption-layout";
 
 const orbSource = readFileSync(new URL("./ThreeOrb.tsx", import.meta.url), "utf8");
-const jarvisSource = readFileSync(new URL("./JarvisUI.tsx", import.meta.url), "utf8");
+const jarvisSource = readModularSource(fileURLToPath(new URL("./JarvisUI.tsx", import.meta.url)));
 const moodHookSource = readFileSync(new URL("../lib/use-conversation-mood.ts", import.meta.url), "utf8");
 const personaSource = readFileSync(new URL("../lib/persona.ts", import.meta.url), "utf8");
 

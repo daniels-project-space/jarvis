@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { readModularSource } from "../test/read-modular-source";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { normalizeWorkspaceCheckpoint } from "../lib/workspace-checkpoint";
@@ -32,5 +33,7 @@ describe("Daytona retirement", () => {
 });
 
 function source(path: string): string {
-  return readFileSync(join(process.cwd(), path), "utf8");
+  return path.endsWith("cloud-workspace-providers.ts")
+    ? readModularSource(join(process.cwd(), path))
+    : readFileSync(join(process.cwd(), path), "utf8");
 }

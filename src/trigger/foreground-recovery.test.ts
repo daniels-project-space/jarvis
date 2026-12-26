@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { readModularSource } from "../test/read-modular-source";
 import { describe, expect, it, vi } from "vitest";
 import {
   dispatchForegroundRecoverySnapshot,
@@ -25,9 +26,10 @@ describe("foreground pre-claim recovery dispatch", () => {
   });
 
   it("keeps stale-chat reaping on its dedicated recovery schedule", () => {
-    const source = readFileSync(new URL("./agent-runner.ts", import.meta.url), "utf8");
+    const source = readModularSource(fileURLToPath(new URL("./agent-runner.ts", import.meta.url)));
     const start = source.indexOf("export async function runAgentMaintenance(");
-    const end = source.indexOf("\n}\n\n// One Trigger run owns", start);
+    const nextExport = source.indexOf("\nexport ", start + 1);
+    const end = nextExport === -1 ? source.length : nextExport;
 
     expect(start).toBeGreaterThanOrEqual(0);
     expect(end).toBeGreaterThan(start);
